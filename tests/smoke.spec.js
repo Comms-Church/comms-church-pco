@@ -203,3 +203,28 @@ test.describe.serial('Connect to Planning Center', () => {
   });
 });
 
+// The settings screen has two forms. Saving one must leave the other's settings alone.
+test('saving Brand Settings keeps the Planning Center login, and the other way round', async ({ page }) => {
+  const SETTINGS = '/wp-admin/options-general.php?page=ccpco-settings&smoke_no_oauth=1';
+  const save = async (field) => {
+    await page.locator(field).evaluate((el) => el.form.requestSubmit());
+    await expect(page.locator('#setting-error-settings_updated')).toBeVisible();
+    await page.goto(SETTINGS);
+  };
+  await page.goto(SETTINGS);
+  await page.locator('#ccpco_app_id').fill('keep-id');
+  await page.locator('#ccpco_secret').fill('keep-secret');
+  await page.locator('#ccpco_cache_ttl').selectOption({ index: 2 });
+  await save('#ccpco_app_id');
+  const ttl = await page.locator('#ccpco_cache_ttl').inputValue();
+
+  await page.locator('#ccpco_brand_color').evaluate((el) => { el.value = '#aa3300'; });
+  await page.locator('#ccpco_corner_radius').fill('3');
+  await save('#ccpco_corner_radius');
+  await expect(page.locator('#ccpco_app_id')).toHaveValue('keep-id');
+  await expect(page.locator('#ccpco_cache_ttl')).toHaveValue(ttl);
+
+  await save('#ccpco_app_id');
+  await expect(page.locator('#ccpco_brand_color')).toHaveValue('#aa3300');
+  await expect(page.locator('#ccpco_corner_radius')).toHaveValue('3');
+});

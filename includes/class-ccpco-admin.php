@@ -17,8 +17,16 @@ class CCPCO_Admin {
     }
 
     public function register_settings() {
-        foreach ( array( 'ccpco_app_id', 'ccpco_secret', 'ccpco_cache_ttl', 'ccpco_brand_color', 'ccpco_button_color', 'ccpco_corner_radius', 'ccpco_font_size_base' ) as $opt ) {
-            register_setting( 'ccpco_settings', $opt, array( 'sanitize_callback' => 'sanitize_text_field' ) );
+        // Two forms on one screen, so two groups: WordPress blanks every setting in a group
+        // that the submitted form leaves out. One group let Save Brand Settings erase the login.
+        $groups = array(
+            'ccpco_settings' => array( 'ccpco_app_id', 'ccpco_secret', 'ccpco_cache_ttl' ),
+            'ccpco_brand'    => array( 'ccpco_brand_color', 'ccpco_button_color', 'ccpco_corner_radius', 'ccpco_font_size_base' ),
+        );
+        foreach ( $groups as $group => $opts ) {
+            foreach ( $opts as $opt ) {
+                register_setting( $group, $opt, array( 'sanitize_callback' => 'sanitize_text_field' ) );
+            }
         }
         add_action( 'update_option_ccpco_app_id', array( 'CCPCO_Cache', 'flush_all' ) );
         add_action( 'update_option_ccpco_secret',  array( 'CCPCO_Cache', 'flush_all' ) );
@@ -178,7 +186,7 @@ class CCPCO_Admin {
                     <p><?php esc_html_e( 'These become global CSS defaults for all blocks and shortcodes. Individual blocks can override locally.', 'comms-church-pco' ); ?></p>
 
                     <form method="post" action="options.php">
-                        <?php settings_fields( 'ccpco_settings' ); ?>
+                        <?php settings_fields( 'ccpco_brand' ); ?>
                         <table class="form-table">
                             <tr>
                                 <th><label for="ccpco_brand_color"><?php esc_html_e( 'Brand Color', 'comms-church-pco' ); ?></label></th>
