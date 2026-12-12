@@ -14,23 +14,26 @@ class CCPCO_API {
     }
 
     public function is_configured() {
-        return ! empty( $this->app_id ) && ! empty( $this->secret );
+        return 'none' !== CCPCO_OAuth::status() || ( ! empty( $this->app_id ) && ! empty( $this->secret ) );
     }
 
     /**
      * Authenticated GET request.
      * Returns decoded array or WP_Error (with status code in error data on non-200).
      */
-    public function get( $endpoint, $params = array() ) {
+    public function get( $endpoint, $params = array(), $renew = false ) {
         if ( ! $this->is_configured() ) {
             return new WP_Error( 'ccpco_not_configured', __( 'Planning Center API credentials are not configured.', 'comms-church-pco' ) );
         }
+
+        $auth = CCPCO_OAuth::authorization( $this->app_id, $this->secret, $renew );
+        if ( is_wp_error( $auth ) ) return $auth;
 
         $url = add_query_arg( $params, self::BASE_URL . $endpoint );
 
         $response = wp_remote_get( $url, array(
             'headers' => array(
-                'Authorization' => 'Basic ' . base64_encode( $this->app_id . ':' . $this->secret ),
+                'Authorization' => $auth,
                 'Content-Type'  => 'application/json',
             ),
             'timeout' => 15,
@@ -43,7 +46,8 @@ class CCPCO_API {
 
         if ( $code !== 200 ) {
             $msg = $body['errors'][0]['detail'] ?? __( 'Unknown API error.', 'comms-church-pco' );
-            return new WP_Error( 'ccpco_api_error', $msg, array( 'status' => $code ) );
+            if ( ! $renew && CCPCO_OAuth::can_retry( $code, $msg ) ) return $this->get( $endpoint, $params, true );
+            return new WP_Error( 'ccpco_api_error', CCPCO_OAuth::explain( $msg ), array( 'status' => $code ) );
         }
 
         return $body;

@@ -35,6 +35,7 @@ define( 'CCPCO_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'CCPCO_PLUGIN_FILE', __FILE__ );
 
 require_once CCPCO_PLUGIN_DIR . 'includes/polyfills.php';
+require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-oauth.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-api.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-cache.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-calendar.php';
@@ -56,6 +57,7 @@ add_action( 'plugins_loaded', array( 'CCPCO', 'init' ) );
 class CCPCO {
 
     public static function init() {
+        CCPCO_OAuth::init();
         new CCPCO_Admin();
         new CCPCO_Shortcodes();
         new CCPCO_Blocks();

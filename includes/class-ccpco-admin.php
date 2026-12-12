@@ -8,6 +8,7 @@ class CCPCO_Admin {
         add_action( 'admin_init',            array( $this, 'register_settings' ) );
         add_action( 'admin_notices',         array( $this, 'maybe_notice' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+        add_action( 'ccpco_oauth_changed',   array( $this, 'connection_changed' ) );
     }
 
     public function add_menus() {
@@ -23,6 +24,14 @@ class CCPCO_Admin {
         add_action( 'update_option_ccpco_secret',  array( 'CCPCO_Cache', 'flush_all' ) );
     }
 
+    public function connection_changed( $now ) {
+        if ( 'connected' === $now ) {
+            delete_option( 'ccpco_app_id' );
+            delete_option( 'ccpco_secret' );
+        }
+        CCPCO_Cache::flush_all(); // It may be another church's data.
+    }
+
     public function maybe_notice() {
         // Conflict check: the GCC-specific PCO plugin registers the SAME
         // shortcode names. Running both means whichever loads last silently
@@ -36,12 +45,12 @@ class CCPCO_Admin {
 
         $screen = get_current_screen();
         if ( $screen && in_array( $screen->id, array( 'settings_page_ccpco-settings', 'settings_page_ccpco-generator' ) ) ) return;
-        if ( ! get_option( 'ccpco_app_id' ) || ! get_option( 'ccpco_secret' ) ) {
+        if ( ! ( new CCPCO_API() )->is_configured() ) {
             echo '<div class="notice notice-warning"><p>'
                 . '<strong>Comms.Church PCO:</strong> '
-                . esc_html__( 'API credentials not configured.', 'comms-church-pco' ) . ' '
+                . esc_html__( 'Planning Center isn\'t connected yet.', 'comms-church-pco' ) . ' '
                 . '<a href="' . esc_url( admin_url( 'options-general.php?page=ccpco-settings' ) ) . '">'
-                . esc_html__( 'Configure now →', 'comms-church-pco' )
+                . esc_html__( 'Connect now →', 'comms-church-pco' )
                 . '</a></p></div>';
         }
     }
@@ -77,6 +86,8 @@ class CCPCO_Admin {
     // =========================================================================
     public function page_settings() {
         $api     = new CCPCO_API();
+        $has_token  = get_option( 'ccpco_app_id' ) && get_option( 'ccpco_secret' );
+        $show_token = CCPCO_OAuth::show_token_fields( $has_token );
         $wh_url  = CCPCO_Webhook::endpoint_url();
         $wh_sec  = CCPCO_Webhook::get_secret();
         $wh_log  = get_option( 'ccpco_webhook_log', array() );
@@ -110,17 +121,21 @@ class CCPCO_Admin {
 
             <div class="ccpco-settings-grid">
 
-                <!-- ---- API Credentials ---- -->
+                <!-- ---- Planning Center connection ---- -->
                 <div class="ccpco-card">
-                    <h2><?php esc_html_e( 'API Credentials', 'comms-church-pco' ); ?></h2>
+                    <h2><?php esc_html_e( 'Planning Center', 'comms-church-pco' ); ?></h2>
+                    <?php CCPCO_OAuth::card( $has_token ); ?>
+                    <?php if ( $show_token ) : ?>
                     <p><?php echo wp_kses_post( sprintf(
                         __( 'Create a Personal Access Token at <a href="%s" target="_blank" rel="noopener noreferrer">api.planningcenteronline.com/oauth/applications</a>. Your credentials are stored server-side and never exposed to visitors.', 'comms-church-pco' ),
                         'https://api.planningcenteronline.com/oauth/applications'
                     ) ); ?></p>
+                    <?php endif; ?>
 
                     <form method="post" action="options.php">
                         <?php settings_fields( 'ccpco_settings' ); ?>
                         <table class="form-table">
+                            <?php if ( $show_token ) : ?>
                             <tr>
                                 <th><label for="ccpco_app_id"><?php esc_html_e( 'Application ID', 'comms-church-pco' ); ?></label></th>
                                 <td><input type="text" id="ccpco_app_id" name="ccpco_app_id" value="<?php echo esc_attr( get_option( 'ccpco_app_id' ) ); ?>" class="regular-text" autocomplete="off"></td>
@@ -129,6 +144,7 @@ class CCPCO_Admin {
                                 <th><label for="ccpco_secret"><?php esc_html_e( 'Secret', 'comms-church-pco' ); ?></label></th>
                                 <td><input type="password" id="ccpco_secret" name="ccpco_secret" value="<?php echo esc_attr( get_option( 'ccpco_secret' ) ); ?>" class="regular-text" autocomplete="new-password"></td>
                             </tr>
+                            <?php endif; ?>
                             <tr>
                                 <th><label for="ccpco_cache_ttl"><?php esc_html_e( 'Cache Duration', 'comms-church-pco' ); ?></label></th>
                                 <td>
@@ -140,7 +156,7 @@ class CCPCO_Admin {
                                 </td>
                             </tr>
                         </table>
-                        <?php submit_button( __( 'Save Credentials', 'comms-church-pco' ) ); ?>
+                        <?php submit_button( $show_token ? __( 'Save Credentials', 'comms-church-pco' ) : __( 'Save', 'comms-church-pco' ) ); ?>
                     </form>
 
                     <hr>
@@ -272,7 +288,7 @@ class CCPCO_Admin {
             <p><?php esc_html_e( 'Build a shortcode visually, then copy it into any page, post, or widget.', 'comms-church-pco' ); ?></p>
 
             <?php if ( ! $configured ) : ?>
-            <div class="notice notice-warning"><p><?php echo wp_kses_post( sprintf( __( '<strong>API not configured.</strong> The signup picker requires credentials. <a href="%s">Set them up →</a>', 'comms-church-pco' ), esc_url( admin_url( 'options-general.php?page=ccpco-settings' ) ) ) ); ?></p></div>
+            <div class="notice notice-warning"><p><?php echo wp_kses_post( sprintf( __( '<strong>Planning Center isn\'t connected.</strong> The signup picker needs it. <a href="%s">Connect now →</a>', 'comms-church-pco' ), esc_url( admin_url( 'options-general.php?page=ccpco-settings' ) ) ) ); ?></p></div>
             <?php endif; ?>
 
             <div class="ccpco-gen-layout">
