@@ -29,6 +29,13 @@ In **Settings → PCO Registrations**, click **Connect to Planning Center** and 
 - For testing, `CCPCO_OAUTH_CLIENT_ID` and `CCPCO_OAUTH_REDIRECT_URI` can be set in `wp-config.php`. An empty client ID hides the button.
 - Code: `includes/class-ccpco-oauth.php` is written from the shared template in the suite folder (`shared/pco-oauth/`). Change the template and rerun `make-oauth.py` instead of editing this copy.
 
+## What reaches the public website
+
+- Signup names, dates, locations, prices, images and Register links: what Church Center shows anyway.
+- Attendee counts are a number only. No attendee names or registration details are read.
+- **Hidden signups:** Planning Center's API doesn't say which signups are set to "Do not include (direct link only)" in Church Center, so a list (`[pco_signups]`, the block, the Bricks element) shows every signup that isn't archived. Archive signups that shouldn't be public, or narrow the list with a category.
+- The webhook only clears cached copies. It checks Planning Center's signature and logs event names and IDs, nothing about people.
+
 ## Releasing a new version
 
 1. Bump the version in **two places** in `comms-church-pco.php`:
