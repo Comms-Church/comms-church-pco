@@ -13,9 +13,21 @@ This plugin is not on WordPress.org, so the first install is manual:
 1. Download the latest `comms-church-pco.zip` from [Releases](https://github.com/Comms-Church/comms-church-pco/releases).
 2. In WordPress: **Plugins → Add New → Upload Plugin**.
 3. Upload the zip, install, activate.
-4. Go to **Settings → PCO Registrations** and enter your Planning Center API credentials.
+4. Go to **Settings → PCO Registrations** and click **Connect to Planning Center**.
 
 After this first install, the plugin checks GitHub for new releases automatically and updates show up in the normal **Plugins** and **Dashboard → Updates** screens — no need to repeat this process.
+
+## Connecting to Planning Center
+
+In **Settings → PCO Registrations**, click **Connect to Planning Center** and sign in as someone who can see the church's Registrations in Planning Center. Planning Center hands the approval to `https://comms.church/pco-connect/`, which shows the church's website address and sends it back when they click Connect.
+
+- The connection uses that person's access. If they leave or lose access, a warning shows across wp-admin until someone reconnects. Nothing on the public site breaks; it shows the last good data or nothing.
+- Access renews on its own. Tokens are stored encrypted (key from the site's `AUTH_KEY` salt) and never leave the site. There's no app secret: the Comms.Church app is a public OAuth app using PKCE.
+- Each plugin connects on its own; connecting one doesn't affect another.
+- Sites already using a Personal Access Token keep working, and the token fields stay until they connect. Connecting removes the token. New sites only see the button.
+- Disconnect cancels the access at Planning Center too. Deleting the plugin removes the stored connection.
+- For testing, `CCPCO_OAUTH_CLIENT_ID` and `CCPCO_OAUTH_REDIRECT_URI` can be set in `wp-config.php`. An empty client ID hides the button.
+- Code: `includes/class-ccpco-oauth.php` is written from the shared template in the suite folder (`shared/pco-oauth/`). Change the template and rerun `make-oauth.py` instead of editing this copy.
 
 ## Releasing a new version
 
@@ -54,6 +66,14 @@ comms-church-pco/
 ```
 
 ## Changelog
+
+### 1.4.0
+**Connect to Planning Center**
+- Connect with one click and your Planning Center sign-in, instead of creating and pasting a Personal Access Token. Planning Center now asks plugins used by many churches to connect this way. Sites using a token keep working until they connect.
+- Fixed: saving Brand Settings erased the saved Planning Center login, and saving the login reset the brand color.
+
+### 1.3.1
+- Register buttons open the event's Church Center page instead of Planning Center's signup form, which sent visitors who weren't signed in to a login screen.
 
 ### 1.3.0
 **Design and accessibility pass**
