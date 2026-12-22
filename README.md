@@ -33,7 +33,7 @@ In **Settings → PCO Registrations**, click **Connect to Planning Center** and 
 
 - Signup names, dates, locations, prices, images and Register links: what Church Center shows anyway.
 - Attendee counts are a number only. No attendee names or registration details are read.
-- **Hidden signups:** Planning Center's API doesn't say which signups are set to "Do not include (direct link only)" in Church Center, so a list (`[pco_signups]`, the block, the Bricks element) shows every signup that isn't archived. Archive signups that shouldn't be public, or narrow the list with a category.
+- **Hidden signups:** Planning Center's API doesn't say which signups are set to "Do not include (direct link only)" in Church Center, so a list (`[pco_signups]`, the block, the Bricks element) shows only the signups, or categories of signups, ticked under **Settings → PCO Registrations → Public Signups**. New signups wait until they're chosen. A site updating from 1.4.0 or earlier starts with the signups its lists already showed ticked, and a notice asks the church to review them. A signup placed by its ID always shows.
 - The webhook only clears cached copies. It checks Planning Center's signature and logs event names and IDs, nothing about people.
 
 ## Releasing a new version

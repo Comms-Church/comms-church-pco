@@ -218,6 +218,9 @@ class CCPCO_Admin {
                     </form>
                 </div>
 
+                <!-- ---- Public signups ---- -->
+                <?php CCPCO_Public::card(); ?>
+
                 <!-- ---- Webhooks ---- -->
                 <div class="ccpco-card ccpco-full-width">
                     <h2><?php esc_html_e( 'Webhooks', 'comms-church-pco' ); ?> <span class="ccpco-badge" style="background:#fef3c7;color:#92400e"><?php esc_html_e( 'Coming Soon from PCO', 'comms-church-pco' ); ?></span></h2>

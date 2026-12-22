@@ -12,6 +12,7 @@ $ccpco_options = array(
     'ccpco_app_id',
     'ccpco_secret',
     'ccpco_oauth',
+    'ccpco_public',
     'ccpco_cache_ttl',
     'ccpco_brand_color',
     'ccpco_button_color',

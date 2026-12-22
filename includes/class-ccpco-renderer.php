@@ -46,23 +46,11 @@ class CCPCO_Renderer {
 
         self::ensure_assets();
 
-        // Cache on DATA-affecting args only. Presentation args (color, radius,
-        // columns…) don't change the API response, so two differently-styled
-        // blocks share one cached fetch. Category/closed filtering happens
-        // post-fetch, so fetch a fuller page when those filters are active.
-        $has_post_filter = ( trim( $args['category'] ) !== '' ) || ! $args['show_closed'];
-        $per_page        = $has_post_filter
-            ? 100
-            : min( 100, max( 24, intval( $args['limit'] ) * 3 ) );
-
-        $cache_key = 'list_' . $per_page . '_' . sanitize_text_field( $args['filter'] );
-        $data = CCPCO_Cache::remember( $cache_key, function() use ( $args, $per_page ) {
-            return $this->api->get_signups( array(
-                'per_page' => $per_page,
-                'filter'   => sanitize_text_field( $args['filter'] ),
-                'include'  => 'next_signup_time,signup_location,categories',
-            ) );
-        } );
+        // Cached by filter only. Presentation args (color, radius, columns…) don't change the
+        // API response, and which signups are public, category and closed are all decided
+        // after the fetch, so every list shares one full page.
+        $filter = sanitize_text_field( $args['filter'] );
+        $data   = CCPCO_Public::all_signups( $this->api, $filter );
 
         if ( is_wp_error( $data ) ) return $this->admin_notice( $data->get_error_message() );
 
@@ -77,8 +65,12 @@ class CCPCO_Renderer {
         $show_closed = (bool) $args['show_closed'];
         $limit       = intval( $args['limit'] );
         $filtered    = array();
+        CCPCO_Public::seed( $filter, $signups );
+        $public      = CCPCO_Public::get();
+        $unchosen    = 0;
 
         foreach ( $signups as $signup ) {
+            if ( ! CCPCO_Public::allows( $signup, $public ) ) { $unchosen++; continue; }
             $a = $signup['attributes'] ?? array();
             if ( ! $show_closed && ( $a['closed'] ?? false ) ) continue;
             if ( $cat_filter ) {
@@ -96,6 +88,10 @@ class CCPCO_Renderer {
         }
 
         if ( empty( $filtered ) ) {
+            // Tell an admin why; visitors just see that there's nothing on.
+            if ( $unchosen && current_user_can( 'manage_options' ) ) {
+                return $this->admin_notice( __( 'No signups to show. Choose which ones are public in Settings → PCO Registrations.', 'comms-church-pco' ) );
+            }
             return '<p class="ccpco-no-results">' . esc_html__( 'No upcoming events found.', 'comms-church-pco' ) . '</p>';
         }
 

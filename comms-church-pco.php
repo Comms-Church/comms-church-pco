@@ -38,6 +38,7 @@ require_once CCPCO_PLUGIN_DIR . 'includes/polyfills.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-oauth.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-api.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-cache.php';
+require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-public.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-calendar.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-renderer.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-shortcodes.php';
@@ -58,6 +59,7 @@ class CCPCO {
 
     public static function init() {
         CCPCO_OAuth::init();
+        CCPCO_Public::init();
         new CCPCO_Admin();
         new CCPCO_Shortcodes();
         new CCPCO_Blocks();
@@ -70,6 +72,7 @@ class CCPCO {
     }
 
     public static function activate() {
+        CCPCO_Public::activate();
         // Generate webhook secret on activation
         if ( ! get_option( 'ccpco_webhook_secret' ) ) {
             update_option( 'ccpco_webhook_secret', wp_generate_password( 40, false ) );

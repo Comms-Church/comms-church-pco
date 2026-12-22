@@ -228,3 +228,58 @@ test('saving Brand Settings keeps the Planning Center login, and the other way r
   await expect(page.locator('#ccpco_brand_color')).toHaveValue('#aa3300');
   await expect(page.locator('#ccpco_corner_radius')).toHaveValue('3');
 });
+
+// The fake Planning Center has a second signup, Elder Retreat, that the church set to
+// "direct link only". The API doesn't say so, so only what the church ticked may show.
+test.describe.serial('Public signups', () => {
+  const SETTINGS = '/wp-admin/options-general.php?page=ccpco-settings&pco_mock=1';
+  const box = (page, name) => page.locator('#ccpco-public-signups label', { hasText: name }).first().locator('input');
+
+  // Set directly: after a form post the test browser may never count a box as "stable" for a click.
+  const tick = (input, on) => input.evaluate((el, v) => { el.checked = v; }, on);
+
+  async function visitorSees(browser) {
+    const visitor = await browser.newContext({ storageState: undefined });
+    const tab = await visitor.newPage();
+    await tab.goto('/?pagename=events&pco_mock=1');
+    await expectClean(tab);
+    const text = await tab.locator('body').innerText();
+    await visitor.close();
+    return ['Church Workday', 'Elder Retreat'].filter((n) => text.includes(n));
+  }
+
+  async function save(page, change) {
+    await page.goto(SETTINGS);
+    await change();
+    await page.locator('#ccpco_save_public').evaluate((b) => b.form.requestSubmit(b));
+    await expect(page.locator('#setting-error-settings_updated')).toBeVisible();
+  }
+
+  test('a signup nobody chose stays out of lists', async ({ page, browser }) => {
+    expect(await visitorSees(browser)).toEqual(['Church Workday']);
+    await page.goto(SETTINGS);
+    await expectClean(page);
+    await expect(box(page, 'Church Workday')).toBeChecked();
+    await expect(box(page, 'Elder Retreat')).not.toBeChecked();
+  });
+
+  test('ticking a signup or its category shows it', async ({ page, browser }) => {
+    const category = page.locator('[name="ccpco_public[categories][]"]');
+    await save(page, () => tick(category, true));
+    expect(await visitorSees(browser)).toEqual(['Church Workday', 'Elder Retreat']);
+    await save(page, async () => { await tick(category, false); await tick(box(page, 'Church Workday'), false); });
+    expect(await visitorSees(browser)).toEqual([]);
+    await save(page, () => tick(box(page, 'Church Workday'), true));
+    expect(await visitorSees(browser)).toEqual(['Church Workday']);
+  });
+
+  test('an updated site keeps its lists, and is asked to review them', async ({ page, browser }) => {
+    await page.goto(`${SETTINGS}&smoke_upgrade=1`);
+    await expect(page.locator('.ccpco-review-signups')).toBeVisible();
+    expect(await visitorSees(browser)).toEqual(['Church Workday', 'Elder Retreat']);
+    await save(page, () => tick(box(page, 'Elder Retreat'), false));
+    await page.goto('/wp-admin/index.php');
+    await expect(page.locator('.ccpco-review-signups')).toHaveCount(0);
+    expect(await visitorSees(browser)).toEqual(['Church Workday']);
+  });
+});
