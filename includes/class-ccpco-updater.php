@@ -57,7 +57,10 @@ class Comms_Church_PCO_Updater {
         $item->icons        = array();
         $item->banners      = array();
 
-        if ( version_compare( $remote_version, $this->version, '>' ) ) {
+        // The version on disk: during an update, the running code is still the old one.
+        $installed = $transient->checked[ $this->plugin_file ] ?? $this->version;
+
+        if ( version_compare( $remote_version, $installed, '>' ) ) {
             $zip_url = $this->get_zip_asset_url( $release );
             if ( ! $zip_url ) return $transient;
 

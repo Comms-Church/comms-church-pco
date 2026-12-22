@@ -3,7 +3,7 @@
  * Plugin Name:       Comms.Church — Planning Center Registrations
  * Plugin URI:        https://github.com/Comms-Church/comms-church-pco
  * Description:       Display Planning Center Registrations events on any WordPress site via Gutenberg blocks and shortcodes. API credentials stored securely server-side.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Author:            Comms.Church
  * Author URI:        https://comms.church
  * License:           GPL-2.0+
@@ -29,7 +29,7 @@ if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
     return;
 }
 
-define( 'CCPCO_VERSION',     '1.5.0' );
+define( 'CCPCO_VERSION',     '1.5.1' );
 define( 'CCPCO_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'CCPCO_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'CCPCO_PLUGIN_FILE', __FILE__ );
@@ -47,9 +47,7 @@ require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-bricks.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-webhook.php';
 require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-admin.php';
 
-if ( is_admin() ) {
-    require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-updater.php';
-}
+require_once CCPCO_PLUGIN_DIR . 'includes/class-ccpco-updater.php';
 
 register_activation_hook( __FILE__, array( 'CCPCO', 'activate' ) );
 
@@ -66,9 +64,8 @@ class CCPCO {
         new CCPCO_Bricks();
         new CCPCO_Webhook();
 
-        if ( is_admin() && class_exists( 'Comms_Church_PCO_Updater' ) ) {
-            new Comms_Church_PCO_Updater( CCPCO_PLUGIN_FILE, CCPCO_VERSION );
-        }
+        // Always on: WordPress also looks for updates, and installs automatic ones, in the background, outside WP Admin.
+        new Comms_Church_PCO_Updater( CCPCO_PLUGIN_FILE, CCPCO_VERSION );
     }
 
     public static function activate() {
