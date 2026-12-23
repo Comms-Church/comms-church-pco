@@ -21,6 +21,7 @@ $ccpco_options = array(
     'ccpco_button_color',
     'ccpco_corner_radius',
     'ccpco_font_size_base',
+    'ccpco_online_links',
     'ccpco_webhook_secret',
     'ccpco_webhook_log',
     'ccpco_cache_generation',

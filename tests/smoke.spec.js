@@ -254,6 +254,28 @@ test('saving Brand Settings keeps the Planning Center login, and the other way r
   await expect(page.locator('#ccpco_corner_radius')).toHaveValue('3');
 });
 
+// Church Workday's location is a meeting link. The page shows it in a card, in the detail
+// view and in both "Add to Calendar" menus.
+test('an online signup shows no web address unless the church turns it on', async ({ page }) => {
+  const shown = async () => {
+    await page.goto('/?pagename=register&pco_mock=1');
+    await expectClean(page);
+    await expect(page.locator('.ccpco-meta-location')).toContainText('Online Event');
+    await expect(page.locator('.ccpco-cal-wrap')).toHaveCount(2);
+    return (await page.content()).split('secret-room').length - 1;
+  };
+  const allow = async (on) => {
+    await page.goto('/wp-admin/options-general.php?page=ccpco-settings');
+    await page.locator('#ccpco_online_links').evaluate((el, v) => { el.checked = v; el.form.requestSubmit(); }, on);
+    await expect(page.locator('#setting-error-settings_updated')).toBeVisible();
+  };
+  expect(await shown()).toBe(0);
+  await allow(true);
+  expect(await shown()).toBeGreaterThanOrEqual(4);
+  await allow(false);
+  expect(await shown()).toBe(0);
+});
+
 // The fake Planning Center has a second signup, Elder Retreat, that the church set to
 // "direct link only". The API doesn't say so, so only what the church ticked may show.
 test.describe.serial('Public signups', () => {

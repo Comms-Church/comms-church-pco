@@ -21,7 +21,7 @@ class CCPCO_Admin {
         // that the submitted form leaves out. One group let Save Brand Settings erase the login.
         $groups = array(
             'ccpco_settings' => array( 'ccpco_app_id', 'ccpco_secret', 'ccpco_cache_ttl' ),
-            'ccpco_brand'    => array( 'ccpco_brand_color', 'ccpco_button_color', 'ccpco_corner_radius', 'ccpco_font_size_base' ),
+            'ccpco_brand'    => array( 'ccpco_brand_color', 'ccpco_button_color', 'ccpco_corner_radius', 'ccpco_font_size_base', 'ccpco_online_links' ),
         );
         foreach ( $groups as $group => $opts ) {
             foreach ( $opts as $opt ) {
@@ -222,6 +222,13 @@ class CCPCO_Admin {
                                         <option value="<?php echo $val; ?>" <?php selected( get_option( 'ccpco_font_size_base', 'medium' ), $val ); ?>><?php echo esc_html( $lbl ); ?></option>
                                         <?php endforeach; ?>
                                     </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th><?php esc_html_e( 'Online Signups', 'comms-church-pco' ); ?></th>
+                                <td>
+                                    <label><input type="checkbox" id="ccpco_online_links" name="ccpco_online_links" value="1" <?php checked( get_option( 'ccpco_online_links' ), '1' ); ?>> <?php esc_html_e( 'Show the web address of online signups to everyone', 'comms-church-pco' ); ?></label>
+                                    <p class="description"><?php esc_html_e( 'Off: visitors see "Online Event" with no link. Leave this off if you put meeting links, such as Zoom, in Planning Center.', 'comms-church-pco' ); ?></p>
                                 </td>
                             </tr>
                         </table>

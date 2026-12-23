@@ -203,7 +203,7 @@ class CCPCO_Renderer {
                         <h3><?php esc_html_e( 'Location', 'comms-church-pco' ); ?></h3>
                         <?php if ( ( $la['location_type'] ?? '' ) === 'online' ) : ?>
                             <p><?php esc_html_e( 'Online Event', 'comms-church-pco' ); ?>
-                            <?php if ( ! empty( $la['url'] ) ) : ?>
+                            <?php if ( $this->online_url( $la ) ) : ?>
                                 &mdash; <a href="<?php echo esc_url( $la['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join Here', 'comms-church-pco' ); ?></a>
                             <?php endif; ?></p>
                         <?php else : ?>
@@ -380,7 +380,7 @@ class CCPCO_Renderer {
                         $loc_type = $la['location_type'] ?? ''; ?>
                     <p class="ccpco-meta-location">
                         <?php echo $this->icon_location(); ?>
-                        <?php if ( $loc_type === 'online' && ! empty( $la['url'] ) ) : ?>
+                        <?php if ( $loc_type === 'online' && $this->online_url( $la ) ) : ?>
                             <a href="<?php echo esc_url( $la['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Online Event', 'comms-church-pco' ); ?></a>
                         <?php elseif ( $loc_type === 'online' ) : ?>
                             <span><?php esc_html_e( 'Online Event', 'comms-church-pco' ); ?></span>
@@ -479,10 +479,15 @@ class CCPCO_Renderer {
         return $global ?: '#1a4a8a';
     }
 
+    /** An online signup's web address, often a meeting link, only if the church chose to show it. */
+    private function online_url( array $la ) {
+        return get_option( 'ccpco_online_links' ) ? (string) ( $la['url'] ?? '' ) : '';
+    }
+
     private function location_string( $location ) {
         if ( ! $location ) return '';
         $la = $location['attributes'];
-        if ( ( $la['location_type'] ?? '' ) === 'online' ) return $la['url'] ?? 'Online';
+        if ( ( $la['location_type'] ?? '' ) === 'online' ) return $this->online_url( $la ) ?: __( 'Online', 'comms-church-pco' );
         return $la['full_formatted_address'] ?? $la['formatted_address'] ?? $la['name'] ?? '';
     }
 
