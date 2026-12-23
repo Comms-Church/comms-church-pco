@@ -151,11 +151,13 @@ class CCPCO_Blocks {
         $api     = new CCPCO_API();
         $signups = array();
         if ( $api->is_configured() ) {
-            $result = CCPCO_Cache::remember( 'editor_signups', function() use ( $api ) {
-                return $api->get_signups( array( 'per_page' => 100, 'filter' => 'unarchived' ) );
-            }, 300 );
+            $result = CCPCO_Public::all_signups( $api );
+            // Contributors can open the editor too. They see only what the church has made public.
+            $all    = current_user_can( 'publish_posts' );
+            $public = CCPCO_Public::get();
             if ( ! is_wp_error( $result ) ) {
                 foreach ( $result['data'] ?? array() as $s ) {
+                    if ( ! $all && ! CCPCO_Public::allows( $s, $public ) ) continue;
                     $signups[] = array(
                         'id'   => intval( $s['id'] ),
                         'name' => $s['attributes']['name'] ?? 'Signup ' . $s['id'],

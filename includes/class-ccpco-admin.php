@@ -25,11 +25,22 @@ class CCPCO_Admin {
         );
         foreach ( $groups as $group => $opts ) {
             foreach ( $opts as $opt ) {
-                register_setting( $group, $opt, array( 'sanitize_callback' => 'sanitize_text_field' ) );
+                register_setting( $group, $opt, array( 'sanitize_callback' => 'ccpco_secret' === $opt ? array( $this, 'sanitize_secret' ) : 'sanitize_text_field' ) );
             }
         }
-        add_action( 'update_option_ccpco_app_id', array( 'CCPCO_Cache', 'flush_all' ) );
-        add_action( 'update_option_ccpco_secret',  array( 'CCPCO_Cache', 'flush_all' ) );
+        add_action( 'update_option_ccpco_app_id', array( 'CCPCO_Cache', 'forget_church' ) );
+        add_action( 'update_option_ccpco_secret',  array( 'CCPCO_Cache', 'forget_church' ) );
+    }
+
+    /**
+     * The saved secret is never printed into the page, so a blank field means "no change",
+     * unless the Application ID was cleared too.
+     */
+    public function sanitize_secret( $v ) {
+        $v = sanitize_text_field( (string) $v );
+        if ( '' !== $v ) return $v;
+        $cleared = isset( $_POST['ccpco_app_id'] ) && '' === trim( (string) $_POST['ccpco_app_id'] );
+        return $cleared ? '' : (string) get_option( 'ccpco_secret', '' );
     }
 
     public function connection_changed( $now ) {
@@ -37,7 +48,7 @@ class CCPCO_Admin {
             delete_option( 'ccpco_app_id' );
             delete_option( 'ccpco_secret' );
         }
-        CCPCO_Cache::flush_all(); // It may be another church's data.
+        CCPCO_Cache::forget_church(); // It may be another church's data.
     }
 
     public function maybe_notice() {
@@ -150,7 +161,7 @@ class CCPCO_Admin {
                             </tr>
                             <tr>
                                 <th><label for="ccpco_secret"><?php esc_html_e( 'Secret', 'comms-church-pco' ); ?></label></th>
-                                <td><input type="password" id="ccpco_secret" name="ccpco_secret" value="<?php echo esc_attr( get_option( 'ccpco_secret' ) ); ?>" class="regular-text" autocomplete="new-password"></td>
+                                <td><input type="password" id="ccpco_secret" name="ccpco_secret" value="" placeholder="<?php echo get_option( 'ccpco_secret' ) ? esc_attr__( 'Saved. Leave blank to keep it.', 'comms-church-pco' ) : ''; ?>" class="regular-text" autocomplete="new-password"></td>
                             </tr>
                             <?php endif; ?>
                             <tr>

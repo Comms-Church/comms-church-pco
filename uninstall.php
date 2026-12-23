@@ -8,6 +8,9 @@
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) exit;
 
+require_once __DIR__ . '/includes/class-ccpco-oauth.php';
+CCPCO_OAuth::uninstall(); // Also cancels its access at Planning Center.
+
 $ccpco_options = array(
     'ccpco_app_id',
     'ccpco_secret',
@@ -21,6 +24,7 @@ $ccpco_options = array(
     'ccpco_webhook_secret',
     'ccpco_webhook_log',
     'ccpco_cache_generation',
+    'ccpco_cache_church',
 );
 
 foreach ( $ccpco_options as $ccpco_option ) {

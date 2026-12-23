@@ -46,7 +46,7 @@ class CCPCO_Cache {
 
     /** Stale key: NOT generation-salted — survives flushes on purpose. */
     private static function stale_key( $cache_key ) {
-        return 'ccpco_s_' . md5( $cache_key );
+        return 'ccpco_s_' . md5( get_option( 'ccpco_cache_church', 0 ) . '|' . $cache_key );
     }
 
     /** Breaker key: NOT generation-salted — a rate limit is a rate limit. */
@@ -108,6 +108,12 @@ class CCPCO_Cache {
         self::$gen = self::generation() + 1;
         update_option( self::GEN_OPTION, self::$gen, false );
         self::cleanup_expired();
+    }
+
+    /** The connection changed, so drop the stale copies too: they may be another church's. */
+    public static function forget_church() {
+        update_option( 'ccpco_cache_church', (int) get_option( 'ccpco_cache_church', 0 ) + 1 );
+        self::flush_all();
     }
 
     /**
